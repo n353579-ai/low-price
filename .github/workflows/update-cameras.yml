@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 19 * * 0"   # 매주 월요일 새벽(한국시간) 4시
   workflow_dispatch:
+    inputs:
+      force:
+        description: "변화량 검사를 넘어가기 (사람이 새 데이터를 확인한 뒤에만)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,6 +47,8 @@ jobs:
           fi
           # 사람이 확인한 제한속도 수정을 덮어쓴다 (data/limit_fixes.txt)
           python3 tools/apply_fixes.py /tmp/new.grid.txt data/limit_fixes.txt
+          # 옛 데이터와 너무 많이 달라졌으면(좌표가 통째로 밀린 경우 등) 올리지 않는다
+          python3 tools/compare_grids.py app/src/main/assets/cameras.grid.txt /tmp/new.grid.txt ${{ github.event.inputs.force == 'true' && '--force' || '' }}
           cp /tmp/new.grid.txt app/src/main/assets/cameras.grid.txt
           python3 tools/stamp_data.py app/src/main/assets/cameras.grid.txt
           # 수동 CSV가 남아 있으면 빌드가 옛 CSV로 덮어쓰므로 지운다

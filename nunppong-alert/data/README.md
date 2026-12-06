@@ -70,3 +70,5 @@
 - 앱을 새로 설치하면 보관본을 버리고 APK 안 데이터에서 다시 시작합니다.
 - `cameras.grid.txt` 를 손으로 바꿀 때는 `python tools/stamp_data.py` 를 돌리고 `bash tools/publish_data.sh` 로 올리세요(`DataVersionTest` 가 지문이 안 맞으면 알려 줍니다).
 - 앱에 인터넷 권한이 생겼으므로 개인정보처리방침에 "카메라 데이터를 받으려고 GitHub 에 접속(IP 만 노출, 개인정보 전송 없음)"을 적을 것.
+
+- 갱신 때 옛 데이터와 비교해(tools/compare_grids.py) 카메라가 8% 넘게 없어지거나 생기면, 제한속도가 10% 넘게 바뀌면 올리지 않고 작업을 실패시킵니다. 새 데이터를 확인한 뒤엔 Actions 에서 수동 실행(force)으로 통과시킵니다.
