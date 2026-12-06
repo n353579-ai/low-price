@@ -346,26 +346,6 @@ class DrivingService : Service() {
         getSystemService(NotificationManager::class.java).notify(FEEDBACK_NOTI_ID, n)
     }
 
-    /** 주행이 끝나면 이번 주행에서 알린 카메라 수를 알려 주고, 앱에서 틀린 것만 큰 버튼으로 확인하게 한다 */
-    private fun notifyTripSummary() {
-        if (tripStartMs == 0L || isSim) return
-        val n = AlertLog.get(this).all().count { it.timeMs >= tripStartMs }
-        tripStartMs = 0L
-        if (n <= 0) return
-        val open = PendingIntent.getActivity(
-            this, 2, Intent(this, MainActivity::class.java).putExtra("open_review", true), PendingIntent.FLAG_IMMUTABLE
-        )
-        val noti = Notification.Builder(this, FEEDBACK_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("이번 주행 알림 ${n}건")
-            .setContentText("틀린 알림이 있었으면 눌러서 확인해 주세요 (설정 > 최근 알림 기록)")
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setTimeoutAfter(6 * 60 * 60 * 1000L)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(SUMMARY_NOTI_ID, noti)
-    }
-
     /** 승객 모드: 위치 수집과 오버레이를 멈추고 1시간 뒤 자동 재개 */
     private fun enterPassenger() {
         if (!prefs.isPassengerActive()) prefs.passengerUntil = System.currentTimeMillis() + Passenger.DURATION_MS
@@ -421,7 +401,6 @@ class DrivingService : Service() {
     }
 
     override fun onDestroy() {
-        notifyTripSummary()
         stopWork()
         scope.cancel()
         overlay.remove()
