@@ -186,6 +186,7 @@ class DrivingService : Service() {
     private fun startReal(reason: Reason) {
         if (tripStartMs == 0L) tripStartMs = System.currentTimeMillis()
         isSim = false
+        if (prefs.soundAlert && prefs.soundVoice) alertSound.warmUp()
         if (reason == Reason.MANUAL) {
             prefs.passengerUntil = 0L                     // 직접 시작하면 승객 모드 해제
         } else if (prefs.isPassengerActive()) {
@@ -226,7 +227,7 @@ class DrivingService : Service() {
                             it.sideM?.let { m -> sideLearner.record(it.camera.lat, it.camera.lon, it.heading, m) }
                         }
                         val show = !prefs.overspeedOnly || o.limit <= 0 || o.speedKmh > o.limit + 5
-                        alertSound.update(if (show) o.stage else Stage.HIDDEN, o.overspeed && show, prefs.soundAlert)
+                        alertSound.update(if (show) o.stage else Stage.HIDDEN, o.overspeed && show, prefs.soundAlert, prefs.soundVoice)
                         overlay.update(if (show) o.stage else Stage.HIDDEN, o.overspeed, prefs.isNightNow(), prefs.brightness, prefs.thickness, prefs.sidesOnly, prefs.yellowColor, prefs.redColor, prefs.character, AlertStyle.proximity(o.distanceM), prefs.spread,
                             AlertStyle.calmLimit(prefs.calmMode, o.limit, o.speedKmh), o.distanceM?.toInt() ?: -1, o.limit)
                         val st = Status(Mode.REAL, o.stage, o.distanceM?.toInt(), o.speedKmh.toInt(), o.overspeed, currentReason, limit = o.limit)
@@ -403,6 +404,7 @@ class DrivingService : Service() {
     }
 
     override fun onDestroy() {
+        alertSound.shutdown()
         stopWork()
         scope.cancel()
         overlay.remove()

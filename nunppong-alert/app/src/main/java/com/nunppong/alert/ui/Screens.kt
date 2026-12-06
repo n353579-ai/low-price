@@ -794,12 +794,24 @@ fun SettingsScreen() {
                     Column(Modifier.weight(1f)) {
                         Text("소리 알림 (기본 꺼짐)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "단속이 가까워질 때와 과속이 시작될 때만 짧게 '삐' 소리를 냅니다. 같은 단계에서는 반복하지 않고, 듣던 음악은 잠깐 작아졌다가 돌아옵니다.",
+                            "단속이 가까워질 때와 과속이 시작될 때만 짧게 말하거나 소리를 냅니다. 같은 단계에서는 반복하지 않고, 듣던 음악은 잠깐 작아졌다가 돌아옵니다.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Switch(checked = sound, onCheckedChange = { sound = it; prefs.soundAlert = it })
+                }
+                var voice by remember { mutableStateOf(prefs.soundVoice) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("말로 알려주기", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "\"딱지 뗄래?\", \"돈 내고 싶구나?\" 처럼 짧게 말합니다. 끄면 '삐' 소리만 납니다. 폰에 한국어 음성이 없으면 '삐'로 대신합니다.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = voice, enabled = sound, onCheckedChange = { voice = it; prefs.soundVoice = it })
                 }
             }
         }

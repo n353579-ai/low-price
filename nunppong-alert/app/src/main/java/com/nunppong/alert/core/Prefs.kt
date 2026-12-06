@@ -49,6 +49,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("soundAlert", false)
         set(v) = sp.edit().putBoolean("soundAlert", v).apply()
 
+    /** 소리 알림을 '삐' 대신 음성으로 말한다 (기본 켜짐, 한국어 음성이 없으면 자동으로 '삐') */
+    var soundVoice: Boolean
+        get() = sp.getBoolean("soundVoice", true)
+        set(v) = sp.edit().putBoolean("soundVoice", v).apply()
+
     /** 안쪽으로 번지는 세기 (0 = 예전처럼 고정, 1 = 기본, 1.5 = 크게) */
     var spread: Float
         get() = sp.getFloat("spread", 1f)
