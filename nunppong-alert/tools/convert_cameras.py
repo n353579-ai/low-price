@@ -14,6 +14,7 @@
 """
 import csv
 import math
+import os
 import re
 import sys
 
@@ -123,6 +124,29 @@ def main(argv):
                 seen[key] = (lat, lon, limit, brg)
             continue
         seen[key] = (lat, lon, limit, brg)
+
+    # 사람이 확인해서 추가한 카메라 (data/camera_additions.txt: lat,lon,limit,note)
+    # 공공데이터에 없던 카메라를 거리뷰 등으로 직접 확인했을 때만 적는다. 이미 30m 안에 있으면 건너뛴다.
+    added = 0
+    add_path = next((p for p in ("data/camera_additions.txt", os.path.join(os.path.dirname(src), "camera_additions.txt")) if os.path.exists(p)), None)
+    if add_path:
+        with open(add_path, encoding="utf-8") as f:
+            for ln in f:
+                ln = ln.strip()
+                if not ln or ln.startswith("#"):
+                    continue
+                parts = [x.strip() for x in ln.split(",")]
+                try:
+                    alat, alon, alim = float(parts[0]), float(parts[1]), int(parts[2] or 0)
+                except (ValueError, IndexError):
+                    print("추가 목록 줄을 읽지 못했어요:", ln)
+                    continue
+                near = any(abs(k[0] - alat) < 0.0003 and abs(k[1] - alon) < 0.0003 for k in seen)
+                if near:
+                    continue
+                seen[(round(alat, 5), round(alon, 5))] = (alat, alon, alim, -1)
+                added += 1
+        print(f"직접 확인해 추가한 카메라: {added}개")
 
     cells = {}
     for lat, lon, limit, brg in seen.values():

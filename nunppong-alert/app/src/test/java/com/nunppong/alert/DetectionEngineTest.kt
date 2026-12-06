@@ -31,8 +31,9 @@ class DetectionEngineTest {
         val e = DetectionEngine(grid(Camera(0, camLat, camLon, 100)))
         val out = drive(e, mps = 27f, upTo = 95)          // 97km/h: 범위 810m
         assertEquals(Stage.HIDDEN, out[10].stage)        // 1300m
-        assertEquals(Stage.S1, out[38].stage)            // 740m
-        assertEquals(Stage.S2, out[55].stage)            // 400m
+        assertEquals(Stage.S1, out[38].stage)            // 740m (범위 810m: 2단계는 689m 안)
+        assertEquals(Stage.S2, out[45].stage)            // 600m
+        assertEquals(Stage.S3, out[55].stage)            // 400m (3단계는 486m 안)
         assertEquals(Stage.S3, out[65].stage)            // 200m
         assertFalse(out[65].overspeed)                   // 97km/h <= 100
         assertEquals(Stage.HIDDEN, out[95].stage)        // 통과 후
@@ -70,19 +71,19 @@ class DetectionEngineTest {
     @Test fun lowSpeedKeepsStage() {
         val e = DetectionEngine(grid(Camera(0, camLat, camLon, 80)))
         val out = drive(e, upTo = 55)
-        assertEquals(Stage.S2, out[55].stage)
+        assertEquals(Stage.S3, out[55].stage)                 // 400m: 500m 안이라 3단계
         val start = camLat - 1500 / mPerDeg
         var o = out[55]
         for (j in 1..8) o = e.update(fix(start + 55 * 20 / mPerDeg, camLon, 55 + j, mps = 0f))
-        assertEquals(Stage.S2, o.stage)
+        assertEquals(Stage.S3, o.stage)
     }
 
     @Test fun stageNeedsTwoConsecutiveResults() {
         val e = DetectionEngine(grid(Camera(0, camLat, camLon, 80)))
         val out = drive(e, upTo = 60)
-        // 범위 990m(33m/s)의 60%=594m 이하(i>=46)가 처음 나온 직후에는 아직 S1이어야 한다
-        assertEquals(Stage.S1, out[46].stage)
-        assertEquals(Stage.S2, out[48].stage)
+        // 범위 990m(33m/s)의 85%=841m 이하(i>=33)가 처음 나온 직후에는 아직 S1이어야 한다
+        assertEquals(Stage.S1, out[33].stage)
+        assertEquals(Stage.S2, out[35].stage)
     }
 
     @Test fun gridParseAndNear() {
@@ -273,9 +274,10 @@ class DetectionEngineTest {
         val out = ArrayList<EngineOutput>()
         for (i in 0..30) out += e.update(at(-400.0, -600.0 + 20.0 * i, i, 90f))       // 동쪽으로
         for (i in 31..47) out += e.update(at(-400.0 + 20.0 * (i - 30), 0.0, i, 0f))     // 북쪽으로
-        assertEquals(Stage.S1, out[10].stage)                 // 도로 따라 800m 남음 (직선 방향은 39° 어긋남)
+        assertEquals(Stage.S1, out[5].stage)                  // 도로 따라 900m 남음 (직선 방향은 39° 어긋남)
         assertEquals(800.0, out[10].distanceM!!, 10.0)        // 남은 거리는 직선(566m)이 아니라 도로 거리
-        assertEquals(Stage.S2, out[28].stage)                 // 440m
+        assertEquals(Stage.S2, out[10].stage)                 // 800m
+        assertEquals(Stage.S3, out[28].stage)                 // 440m
         assertEquals(Stage.S3, out[45].stage)                 // 100m
     }
 
@@ -322,8 +324,9 @@ class DetectionEngineTest {
         val e = DetectionEngine(gridWithPaths(-1, road))
         val out = drive(e, upTo = 95)
         assertEquals(Stage.HIDDEN, out[10].stage)
-        assertEquals(Stage.S1, out[35].stage)
-        assertEquals(Stage.S2, out[55].stage)
+        assertEquals(Stage.S1, out[28].stage)                 // 940m
+        assertEquals(Stage.S2, out[35].stage)                 // 800m
+        assertEquals(Stage.S3, out[55].stage)                 // 400m
         assertEquals(Stage.S3, out[65].stage)
         assertEquals(Stage.HIDDEN, out[95].stage)             // 통과 후
     }
@@ -349,6 +352,20 @@ class DetectionEngineTest {
         assertNotNull(e.takePassed())
     }
 
+    @Test fun passedCameraDoesNotReappearWhenStoppedJustAfter() {
+        // 카메라를 지난 뒤 바로 앞 신호에서 1분 넘게 서 있어도(30초 무시가 끝나도) 지난 카메라가 다시 뜨지 않는다.
+        val strong = pathLine(-1100.0 to 0.0, 0.0 to 0.0)
+        val e = DetectionEngine(gridWithPaths(0, strong))
+        drive(e, mps = 20f, upTo = 76)                       // 카메라 20m 지남
+        val shown = ArrayList<EngineOutput>()
+        for (i in 77..200) {
+            val northM = 45.0 + (if (i > 150) (i - 150) * 3.0 else 0.0)   // 45m 지점에서 정차, 이후 천천히 출발
+            shown += e.update(fix(camLat + northM / mPerDeg, camLon, i, mps = if (i > 150) 3f else 0.3f))
+        }
+        assertTrue("지나간 카메라가 다시 떴다: " + shown.firstOrNull { it.stage != Stage.HIDDEN },
+            shown.all { it.stage == Stage.HIDDEN && it.distanceM == null })
+    }
+
     @Test fun weakPathAlertsOnlyWithin4Seconds() {
         // 반대쪽 접근이 약한 경로(Q 줄): 내 도로 위지만 약 4초 거리(33m/s면 132m) 밖에서는 조용, 안에서는 알린다.
         val weak = pathLine(-1100.0 to 0.0, 0.0 to 0.0).replaceFirst("P ", "Q ")
@@ -366,7 +383,7 @@ class DetectionEngineTest {
         val weak = pathLine(1100.0 to 0.0, 0.0 to 0.0).replaceFirst("P ", "Q ")
         val g = gridWithPaths(-1, strong, weak)
         val fromSouth = drive(DetectionEngine(g), upTo = 40)
-        assertEquals(Stage.S1, fromSouth[35].stage)            // 800m
+        assertEquals(Stage.S1, fromSouth[30].stage)            // 900m
         val e2 = DetectionEngine(g)
         val fromNorth = (0..76).map { i -> e2.update(at(1500.0 - 20.0 * i, 0.0, i, 180f)) }
         assertEquals(Stage.HIDDEN, fromNorth[45].stage)        // 600m
@@ -380,14 +397,14 @@ class DetectionEngineTest {
         assertEquals(417.0, AlertStyle.rangeFor(13.9), 1.0)     // 50km/h
         assertEquals(250.0, AlertStyle.rangeFor(8.3), 1.0)      // 30km/h
         assertEquals(150.0, AlertStyle.rangeFor(2.0), 0.1)      // 기어갈 때: 하한 150m
-        // 범위의 60% 안은 2단계, 30% 안은 3단계
+        // 범위의 85% 안은 2단계, 60%(최대 500m) 안은 3단계
         assertEquals(Stage.HIDDEN, AlertStyle.stageForDistance(1100.0))
-        assertEquals(Stage.S1, AlertStyle.stageForDistance(800.0))
-        assertEquals(Stage.S2, AlertStyle.stageForDistance(500.0))
-        assertEquals(Stage.S3, AlertStyle.stageForDistance(250.0))
-        assertEquals(Stage.S1, AlertStyle.stageForDistance(350.0, 500.0))
-        assertEquals(Stage.S2, AlertStyle.stageForDistance(250.0, 500.0))
-        assertEquals(Stage.S3, AlertStyle.stageForDistance(140.0, 500.0))
+        assertEquals(Stage.S1, AlertStyle.stageForDistance(900.0))
+        assertEquals(Stage.S2, AlertStyle.stageForDistance(700.0))
+        assertEquals(Stage.S3, AlertStyle.stageForDistance(400.0))
+        assertEquals(Stage.S1, AlertStyle.stageForDistance(450.0, 500.0))
+        assertEquals(Stage.S2, AlertStyle.stageForDistance(350.0, 500.0))
+        assertEquals(Stage.S3, AlertStyle.stageForDistance(250.0, 500.0))
     }
 
     @Test fun slowDriverGetsShorterRangeThanFastDriver() {
@@ -396,7 +413,7 @@ class DetectionEngineTest {
         val outSlow = drive(slow, mps = 10f, upTo = 76)         // 300m 범위
         val outFast = drive(fast, mps = 33f, upTo = 76)         // 1km 범위
         assertEquals(Stage.HIDDEN, outSlow[40].stage)           // 700m
-        assertEquals(Stage.S1, outFast[40].stage)               // 700m: 빠르면 이미 알림
+        assertEquals(Stage.S2, outFast[40].stage)               // 700m: 빠르면 이미 알림 (범위 990m의 85% 안)
         assertEquals(Stage.S3, outSlow[74].stage)               // 20m... 300m 범위의 30%=90m 안
     }
 
