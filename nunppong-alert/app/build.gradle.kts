@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -26,12 +28,29 @@ android {
         }
     }
 
+    // 스토어 업로드용 키: 저장소에 넣지 않고 키 파일 정보(keystore.properties)를 밖에서 읽는다.
+    // 위치: 환경변수 NUNPPONG_KEYSTORE_PROPS 또는 C:/app/nunppong-keys/keystore.properties. 없으면 서명 없이 빌드.
+    val keyProps = Properties().apply {
+        val p = System.getenv("NUNPPONG_KEYSTORE_PROPS") ?: "C:/app/nunppong-keys/keystore.properties"
+        val f = file(p)
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    if (keyProps.getProperty("storeFile") != null) {
+        signingConfigs.create("upload") {
+            storeFile = file(keyProps.getProperty("storeFile"))
+            storePassword = keyProps.getProperty("storePassword")
+            keyAlias = keyProps.getProperty("keyAlias")
+            keyPassword = keyProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isMinifyEnabled = false
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
 
