@@ -806,7 +806,7 @@ fun SettingsScreen() {
                     Column(Modifier.weight(1f)) {
                         Text("말로 알려주기", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "\"딱지 뗄래?\", \"돈 내고 싶구나?\" 처럼 짧게 말합니다. 끄면 '삐' 소리만 납니다. 폰에 한국어 음성이 없으면 '삐'로 대신합니다.",
+                            "\"딱지 뗄래?\", \"돈 내고 싶구나?\" 처럼 짧게 말합니다. 끄면 '삐' 소리만 납니다.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
