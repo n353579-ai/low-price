@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     // 저장소에 고정된 디버그 키스토어: 매 빌드마다 서명이 같아서 APK를 덮어 설치(업데이트)할 수 있다.
