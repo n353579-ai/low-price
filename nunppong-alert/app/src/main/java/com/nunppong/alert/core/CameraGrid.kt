@@ -82,7 +82,14 @@ object CameraRepository {
         grid?.let { return it }
         synchronized(this) {
             grid?.let { return it }
-            val g = try {
+            // 자동 갱신으로 받아 둔 최신본이 있으면 그것, 없거나 깨졌으면 APK 안 데이터
+            val over = DataUpdater.overrideFile(context)
+            val fromOverride = if (over.exists()) try {
+                over.bufferedReader().useLines { CameraGrid.parse(it) }.takeIf { it.count > 0 }
+            } catch (e: Exception) {
+                null
+            } else null
+            val g = fromOverride ?: try {
                 context.applicationContext.assets.open("cameras.grid.txt").bufferedReader().useLines { CameraGrid.parse(it) }
             } catch (e: Exception) {
                 CameraGrid(emptyMap(), 0)
@@ -90,5 +97,10 @@ object CameraRepository {
             grid = g
             return g
         }
+    }
+
+    /** 새 데이터로 바뀐 뒤 다음 load 때 다시 읽게 한다 */
+    fun reset() {
+        grid = null
     }
 }

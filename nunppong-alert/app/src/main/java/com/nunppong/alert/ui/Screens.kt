@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -869,6 +870,43 @@ fun SettingsScreen() {
                 ) {
                     Text("배터리 최적화 예외 등록 (백그라운드 유지)")
                 }
+            }
+        }
+
+        // 3.5 카메라 데이터 자동 갱신
+        var dataStatus by remember { mutableStateOf(com.nunppong.alert.core.DataUpdater.lastStatus(ctx).ifEmpty { "아직 확인 전이에요" }) }
+        var dataChecking by remember { mutableStateOf(false) }
+        val dataScope = rememberCoroutineScope()
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("카메라 데이터 자동 갱신", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    "주행을 시작할 때 Wi-Fi에 연결되어 있으면 최신 단속카메라 위치를 하루 한 번 확인해서 받아요. 앱을 새로 설치하지 않아도 됩니다.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "지금 데이터: ${com.nunppong.alert.core.DataUpdater.lastUpdatedText(ctx)}\n$dataStatus",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(
+                    onClick = {
+                        dataChecking = true
+                        dataScope.launch {
+                            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                com.nunppong.alert.core.DataUpdater.check(ctx, true)
+                            }
+                            dataStatus = r
+                            dataChecking = false
+                        }
+                    },
+                    enabled = !dataChecking,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (dataChecking) "확인 중..." else "지금 확인하기") }
             }
         }
 

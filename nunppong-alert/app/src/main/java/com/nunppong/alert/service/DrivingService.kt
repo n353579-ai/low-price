@@ -186,6 +186,7 @@ class DrivingService : Service() {
     private fun startReal(reason: Reason) {
         if (tripStartMs == 0L) tripStartMs = System.currentTimeMillis()
         isSim = false
+        Thread { try { com.nunppong.alert.core.DataUpdater.check(applicationContext, false) } catch (_: Exception) {} }.start()
         if (reason == Reason.MANUAL) {
             prefs.passengerUntil = 0L                     // 직접 시작하면 승객 모드 해제
         } else if (prefs.isPassengerActive()) {
