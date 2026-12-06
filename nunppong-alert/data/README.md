@@ -63,3 +63,10 @@
 ## 알림 음성
 `app/src/main/res/raw/voice_*.mp3` 9개는 `tools/gen_voice_clips.py` 로 만든 한국어 음성입니다(Qwen3-TTS, Apache 2.0, 사무실 PC GPU).
 문구를 바꾸려면 스크립트의 문구를 고쳐 다시 만들고 mp3 로 바꿔 같은 이름으로 덮어쓰세요.
+
+## 카메라 데이터 자동 갱신 (앱이 스스로 받음)
+- `.github/workflows/update-cameras.yml` 이 **매주** 최신 데이터를 만들고(수정 목록 `limit_fixes.txt` 덮어쓰기 포함), `tools/stamp_data.py` 로 지문을 찍고, `tools/publish_data.sh` 로 GitHub 릴리스 `data-latest` 에 올립니다(`cameras.grid.txt.gz`, `version.json`).
+- 앱(`DataUpdater`)은 주행 시작 때 Wi-Fi 이면 하루 1번 `version.json` 의 지문을 보고, 다르면 받아 sha256·개수(지금의 90% 이상)를 확인한 뒤에만 교체합니다. 실패하면 옛 데이터를 그대로 씁니다. 설정 화면에서 "지금 확인하기"도 됩니다.
+- 앱을 새로 설치하면 보관본을 버리고 APK 안 데이터에서 다시 시작합니다.
+- `cameras.grid.txt` 를 손으로 바꿀 때는 `python tools/stamp_data.py` 를 돌리고 `bash tools/publish_data.sh` 로 올리세요(`DataVersionTest` 가 지문이 안 맞으면 알려 줍니다).
+- 앱에 인터넷 권한이 생겼으므로 개인정보처리방침에 "카메라 데이터를 받으려고 GitHub 에 접속(IP 만 노출, 개인정보 전송 없음)"을 적을 것.
