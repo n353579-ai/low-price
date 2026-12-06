@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""사람이 확인한 제한속도 수정(data/limit_fixes.csv)을 격자 파일의 C 줄에 덮어쓴다.
+"""사람이 확인한 제한속도 수정(data/limit_fixes.txt)을 격자 파일의 C 줄에 덮어쓴다.
 
-사용법: python3 tools/apply_fixes.py <격자파일> [data/limit_fixes.csv]
+사용법: python3 tools/apply_fixes.py <격자파일> [data/limit_fixes.txt]
 CSV 열: lat,lon,limit,note  (# 로 시작하는 줄과 빈 줄은 무시)
 가장 가까운 카메라(30m 이내)의 제한속도를 limit 로 바꾼다. 월 자동 갱신이 원본을 다시 받아도
 이 파일이 남아 있으므로 수정이 유지된다. 맞는 카메라가 없으면 경고만 하고 넘어간다(실패 아님).
@@ -39,7 +39,7 @@ def main(argv):
         print(__doc__)
         return 2
     grid = argv[1]
-    fixes = load_fixes(argv[2] if len(argv) > 2 else "data/limit_fixes.csv")
+    fixes = load_fixes(argv[2] if len(argv) > 2 else "data/limit_fixes.txt")
     if not fixes:
         print("수정 목록 없음")
         return 0
