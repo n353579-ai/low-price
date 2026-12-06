@@ -861,7 +861,7 @@ fun SettingsScreen() {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    "카메라를 통과한 후 '방금 단속 맞았나요?' 알림에서 👎를 누른 카메라는 해당 주행 방향에서 다시는 알리지 않아요. 현재 ${fbCount}곳이 꺼져 있습니다.",
+                    "알림 기록에서 '이 방향 끄기'를 누른 카메라는 그 주행 방향에서 다시 알리지 않아요. 현재 ${fbCount}곳이 꺼져 있습니다.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -921,7 +921,7 @@ fun SettingsScreen() {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    "주행이 끝난 뒤 여기서 확인해 주세요. 틀린 알림에 👎를 누르면 그 카메라를 그 방향에서 끕니다. '지도로 보기'로 그 자리를 볼 수 있어요. 기록은 폰 안에만 저장돼요.",
+                    "틀린 알림은 주차한 뒤 여기서 '이 방향 끄기'로 끌 수 있어요. 안 눌러도 앱이 스스로 학습합니다. '지도로 보기'로 그 자리를 볼 수 있어요. 기록은 폰 안에만 저장돼요.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -956,16 +956,12 @@ fun SettingsScreen() {
                                 )
                             }
                         }
-                        // 주차한 뒤에 누르는 큰 버튼: 아니에요(👎)는 그 카메라를 그 방향에서 끈다
-                        TextButton(onClick = {
-                            alertLog.setReview(e.timeMs, 1)
-                            entries = alertLog.all()
-                        }) { Text(if (e.review == 1) "👍✓" else "👍", fontSize = 22.sp) }
+                        // 주차한 뒤에 누르는 버튼: 그 카메라를 그 방향에서 끈다
                         TextButton(onClick = {
                             alertLog.setReview(e.timeMs, 2)
                             if (e.heading >= 0) com.nunppong.alert.core.CameraFeedback.get(ctx).block(e.camLat, e.camLon, e.heading.toDouble())
                             entries = alertLog.all()
-                        }) { Text(if (e.review == 2) "👎✓" else "👎", fontSize = 22.sp) }
+                        }) { Text(if (e.review == 2) "꺼짐 ✓" else "이 방향 끄기", fontSize = 13.sp) }
                         TextButton(onClick = {
                             val uri = Uri.parse("https://maps.google.com/?q=${e.camLat},${e.camLon}")
                             try {
