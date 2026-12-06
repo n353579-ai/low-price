@@ -226,6 +226,7 @@ class DrivingService : Service() {
                             it.sideM?.let { m -> sideLearner.record(it.camera.lat, it.camera.lon, it.heading, m) }
                         }
                         val show = !prefs.overspeedOnly || o.limit <= 0 || o.speedKmh > o.limit + 5
+                        alertSound.update(if (show) o.stage else Stage.HIDDEN, o.overspeed && show, prefs.soundAlert)
                         overlay.update(if (show) o.stage else Stage.HIDDEN, o.overspeed, prefs.isNightNow(), prefs.brightness, prefs.thickness, prefs.sidesOnly, prefs.yellowColor, prefs.redColor, prefs.character, AlertStyle.proximity(o.distanceM), prefs.spread,
                             AlertStyle.calmLimit(prefs.calmMode, o.limit, o.speedKmh), o.distanceM?.toInt() ?: -1, o.limit)
                         val st = Status(Mode.REAL, o.stage, o.distanceM?.toInt(), o.speedKmh.toInt(), o.overspeed, currentReason, limit = o.limit)
@@ -255,6 +256,7 @@ class DrivingService : Service() {
     private var loggedKey: String? = null
     private val approach = ApproachSpeeds()
     private var tripStartMs = 0L
+    private val alertSound by lazy { AlertSound(this) }
 
     /** 새 카메라로 알림이 시작될 때 한 번 기록한다 (설정 화면 '최근 알림 기록'에서 확인). */
     private fun logAlert(o: EngineOutput, fix: Fix) {
