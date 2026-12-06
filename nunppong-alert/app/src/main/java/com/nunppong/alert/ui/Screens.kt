@@ -786,6 +786,21 @@ fun SettingsScreen() {
                     }
                     Switch(checked = wake, onCheckedChange = { wake = it; prefs.wakeScreen = it })
                 }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+
+                var sound by remember { mutableStateOf(prefs.soundAlert) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("소리 알림 (기본 꺼짐)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "단속이 가까워질 때와 과속이 시작될 때만 짧게 '삐' 소리를 냅니다. 같은 단계에서는 반복하지 않고, 듣던 음악은 잠깐 작아졌다가 돌아옵니다.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = sound, onCheckedChange = { sound = it; prefs.soundAlert = it })
+                }
             }
         }
 
