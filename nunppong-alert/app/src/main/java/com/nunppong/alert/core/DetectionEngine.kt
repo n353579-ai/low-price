@@ -64,6 +64,9 @@ class DetectionEngine(
         /** 통과 판정 여유: GPS 흔들림(몇 m)으로 거리가 잠깐 늘어도 통과로 보지 않는다 */
         const val PASS_MARGIN_M = 5.0
         const val IGNORE_MS = 30_000L
+        /** 지나간 카메라는 이 거리(m) 이상 멀어지거나 이 시간이 지나기 전엔 다시 띄우지 않는다 (신호 대기 등으로 30초가 지나도) */
+        const val PASSED_CLEAR_M = 200.0
+        const val PASSED_KEEP_MS = 10 * 60_000L
         const val SPEED_WINDOW_MS = 3_000L
         /** 켜져 있던 알림을 끌 때 연속으로 필요한 '없음' 판정 횟수 (위치·방향이 순간 흔들려 깜빡이는 것 방지) */
         const val HIDE_FIXES = 2
@@ -78,6 +81,7 @@ class DetectionEngine(
     private var lastDist = HashMap<Int, Double>()
     private val inside50 = HashSet<Int>()
     private val ignoreUntil = HashMap<Int, Long>()
+    private val passedAt = HashMap<Int, Long>()
 
     private var confirmed = Stage.HIDDEN
     private var pending = Stage.HIDDEN
@@ -174,6 +178,11 @@ class DetectionEngine(
             if (ignoreUntil.containsKey(c.id)) continue
             if (blocked(c, heading)) continue
             val d = Geo.distanceM(fix.lat, fix.lon, c.lat, c.lon)
+            val pa = passedAt[c.id]
+            if (pa != null) {
+                if (d < PASSED_CLEAR_M && now - pa < PASSED_KEEP_MS) continue   // 방금 지나간 카메라: 다시 안 띄움
+                passedAt.remove(c.id)
+            }
             val prev = lastDist[c.id]
             newDist[c.id] = d
             if (d in SIDE_TO_M..SIDE_FROM_M && prev != null && d < prev) {
@@ -196,6 +205,7 @@ class DetectionEngine(
             if (wasInside && prev != null && d > prev + PASS_MARGIN_M) {
                 inside50.remove(c.id)
                 ignoreUntil[c.id] = now + IGNORE_MS
+                passedAt[c.id] = now
                 val ss = sideSamples.remove(c.id)
                 passed = PassEvent(c, heading, if (ss != null && ss.size >= SIDE_MIN_SAMPLES) ss.average() else null)
                 continue
@@ -238,6 +248,7 @@ class DetectionEngine(
             if (eff <= nearM && d <= nearM + 25.0) {
                 inside50.remove(c.id)
                 ignoreUntil[c.id] = now + IGNORE_MS
+                passedAt[c.id] = now
                 val ss = sideSamples.remove(c.id)
                 passed = PassEvent(c, heading, if (ss != null && ss.size >= SIDE_MIN_SAMPLES) ss.average() else null)
                 continue

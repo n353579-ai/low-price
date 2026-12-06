@@ -21,10 +21,14 @@ object AlertStyle {
      */
     fun rangeFor(speedMps: Double): Double = (speedMps * 30.0).coerceIn(150.0, 1000.0)
 
-    /** 범위 안에서 거리별 단계: 범위의 60% 안은 2단계, 30% 안은 3단계(빨강, 약 9초 전). 범위 1km면 600m/300m. */
+    /**
+     * 범위 안에서 거리별 단계. 3단계(큰 경고)는 범위의 60%(= 약 18초 전), 최대 500m 부터라서
+     * 100km/h 이상이면 500m 앞, 60km/h 면 300m 앞에서 시작한다 (예전엔 약 9초 전이라 갑작스러웠다).
+     * 2단계는 범위의 85% 안. 범위 1km 기준: 850m / 500m.
+     */
     fun stageForDistance(meters: Double, range: Double = 1000.0): Stage {
-        val s3 = maxOf(60.0, 0.3 * range)
-        val s2 = maxOf(120.0, 0.6 * range)
+        val s3 = maxOf(60.0, minOf(500.0, 0.6 * range))
+        val s2 = maxOf(s3 + 30.0, 120.0, 0.85 * range)
         return when {
             meters < 0 || meters > range -> Stage.HIDDEN
             meters > s2 -> Stage.S1
