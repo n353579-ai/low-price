@@ -35,7 +35,7 @@
 - 사용자가 직접 써 보고 불편한 점 정리 → 다음 버전 반영
 
 ## 다음 업데이트 때 같이 할 것
-- 구글 플레이 권고(12/9): `androidx.fragment:fragment` 1.1.0이 오래됨. 원인은 `play-services-location`이 딸려 들여온 것으로 추정(미확인). `build.gradle.kts`에 fragment 최신 버전을 명시하면 됨. 급하지 않음. 새 버전은 versionCode를 올려야 함.
+- 구글 플레이 권고(12/9): `androidx.fragment` 1.1.0이 오래됨(`play-services-location`이 딸려 들여옴, 확인함). **코드는 이미 고침**: `build.gradle.kts`에 fragment 1.8.6 명시(2026-12-11, 테스트·빌드 통과). 스토어에는 아직 반영 안 됨. 다음 새 버전을 낼 때 versionCode만 올려서 올리면 됨.
 
 ## 아이디어 (아직 안 만듦)
 **오류 제보 점검 자동화**
