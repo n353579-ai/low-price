@@ -75,6 +75,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // play-services-location 이 딸고 들어오는 fragment 1.1.0 이 오래됐다는 구글 플레이 권고라서 최신으로 고정
+    implementation("androidx.fragment:fragment:1.8.6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")
